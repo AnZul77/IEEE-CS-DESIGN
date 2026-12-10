@@ -1,89 +1,84 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { ArrowUpRight } from "lucide-react";
+import {
+  FEATURED_CARDS,
+  PORTFOLIO_CATEGORIES,
+  PortfolioProject,
+} from "@/data/portfolio";
+import ProjectDialog from "./ProjectDialog";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const PORTFOLIO_ITEMS = [
-  {
-    id: 1,
-    title: "Abstract Landscapes",
-    category: "Illustration",
-    colors: ["#2a7a78", "#e07a5f", "#ffdfba", "#f8f1e7"],
-  },
-  {
-    id: 2,
-    title: "Indoor Garden",
-    category: "Digital Art",
-    colors: ["#81b255", "#c3d6ac", "#e3ecd7", "#5a9e3f"],
-  },
-  {
-    id: 3,
-    title: "Neo-Classical",
-    category: "Mixed Media",
-    colors: ["#ff69b4", "#32cd32", "#ffd700", "#ffffff"],
-  },
-  {
-    id: 4,
-    title: "Typography Series",
-    category: "Branding",
-    colors: ["#1a1a1a", "#F8A519", "#f2f1eb", "#333"],
-  },
-  {
-    id: 5,
-    title: "Wave Motion",
-    category: "Motion Design",
-    colors: ["#003d73", "#0066cc", "#339dff", "#99ccff"],
-  },
-  {
-    id: 6,
-    title: "Minimal Forms",
-    category: "UI Design",
-    colors: ["#00a896", "#02c39a", "#f0f3bd", "#028090"],
-  },
-];
-
 function PortfolioCard({
   item,
+  onSelect,
 }: {
-  item: (typeof PORTFOLIO_ITEMS)[0];
+  item: PortfolioProject;
+  onSelect: (id: number) => void;
 }) {
+  const isUI = item.category === "UI/UX";
+
   return (
-    <div className="flex-shrink-0 w-[320px] md:w-[400px] group">
-      <div className="w-full aspect-[4/5] bg-white rounded-2xl overflow-hidden shadow-lg relative transition-transform duration-500 group-hover:scale-[1.02]">
-        {/* Generated visual using colors */}
-        <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-          <div
-            className="absolute inset-0"
-            style={{ backgroundColor: item.colors[3] }}
-          />
-          <div
-            className="absolute top-0 left-0 w-full h-[60%] transform -skew-y-6 origin-top-left"
-            style={{ backgroundColor: item.colors[0] }}
-          />
-          <div
-            className="absolute bottom-0 right-0 w-[80%] h-[50%] transform skew-y-3 origin-bottom-right"
-            style={{ backgroundColor: item.colors[1] }}
-          />
-          <div
-            className="absolute w-[35%] aspect-square rounded-full z-10 shadow-xl"
-            style={{ backgroundColor: item.colors[2] }}
-          />
+    <button
+      type="button"
+      onClick={() => onSelect(item.id)}
+      className="flex-shrink-0 w-[330px] sm:w-[430px] md:w-[500px] lg:w-[540px] group text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1a1a1a] rounded-3xl"
+    >
+      <div className="w-full aspect-[4/4.3] bg-[#141414] rounded-3xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.18)] ring-1 ring-black/10 relative transition-all duration-500 ease-out group-hover:-translate-y-2 group-hover:shadow-[0_36px_80px_rgba(0,0,0,0.28)]">
+        {/* Fallback gradient */}
+        <div
+          className="absolute inset-0 opacity-40"
+          style={{
+            background: `linear-gradient(135deg, ${item.colors[0]} 0%, ${item.colors[1]} 100%)`,
+          }}
+        />
+
+        {/* Full-bleed Design Artwork */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={item.thumb}
+          alt={item.title}
+          loading="lazy"
+          decoding="async"
+          className={`relative z-10 w-full h-full object-cover ${
+            isUI ? "object-top" : "object-center"
+          } transition-transform duration-700 ease-out group-hover:scale-[1.04]`}
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+        />
+
+        {/* Subtle bottom vignette only for clean title legibility */}
+        <div className="absolute inset-x-0 bottom-0 h-32 z-20 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none opacity-85 group-hover:opacity-100 transition-opacity duration-300" />
+
+        {/* Minimal Hover Category Pill */}
+        <div className="absolute top-5 left-5 right-5 z-30 flex items-center justify-between">
+          <span
+            className={`px-3.5 py-1 rounded-full backdrop-blur-md text-[10px] font-bold tracking-widest uppercase border opacity-90 group-hover:opacity-100 transition-opacity ${
+              isUI
+                ? "bg-black/60 text-[#F8A519] border-[#F8A519]/30"
+                : "bg-black/60 text-emerald-300 border-emerald-400/30"
+            }`}
+          >
+            {item.category}
+          </span>
+          <span className="w-10 h-10 rounded-full bg-white/95 text-black flex items-center justify-center shadow-lg opacity-0 scale-90 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
+            <ArrowUpRight className="w-4 h-4" />
+          </span>
         </div>
 
-        {/* Overlay on hover */}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-500 flex items-end p-6 opacity-0 group-hover:opacity-100">
-          <div className="text-white transform translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-            <p className="text-xs font-semibold tracking-widest uppercase text-[#F8A519] mb-1">
-              {item.category}
-            </p>
-            <h3 className="text-xl font-bold">{item.title}</h3>
-          </div>
+        {/* Clean Title Overlay */}
+        <div className="absolute inset-x-0 bottom-0 z-30 p-6 sm:p-7 flex items-end justify-between gap-4">
+          <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-white group-hover:text-[#F8A519] transition-colors">
+            {item.title}
+          </h3>
         </div>
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -91,7 +86,40 @@ export default function PortfolioSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<gsap.core.Tween | null>(null);
+
+  const [activeCategory, setActiveCategory] = useState<string>("All");
   const [isHovered, setIsHovered] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsInView(entry.isIntersecting),
+      { threshold: 0.05 }
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  const filteredItems = useMemo(() => {
+    if (activeCategory === "All") return FEATURED_CARDS;
+    return FEATURED_CARDS.filter((item) => item.category === activeCategory);
+  }, [activeCategory]);
+
+  // Repeat enough times so a 2-copy seamless loop is always wider than viewport
+  const loopBase = useMemo(() => {
+    if (filteredItems.length >= 4) return filteredItems;
+    const repeated: PortfolioProject[] = [];
+    while (repeated.length < 4) {
+      repeated.push(...filteredItems);
+    }
+    return repeated;
+  }, [filteredItems]);
+
+  const doubledItems = useMemo(() => [...loopBase, ...loopBase], [loopBase]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -99,34 +127,32 @@ export default function PortfolioSection() {
     const inner = innerRef.current;
     if (!section || !track || !inner) return;
 
-    // Double the items for seamless loop
-    const totalWidth = inner.scrollWidth / 2;
+    gsap.set(inner, { x: 0 });
+    const totalWidth = Math.max(inner.scrollWidth / 2, 1);
     let scrollOffset = 0;
 
-    // GSAP infinite marquee
     const marquee = gsap.to(inner, {
       x: -totalWidth,
-      duration: 40,
+      duration: Math.max(28, loopBase.length * 5.5),
       ease: "none",
       repeat: -1,
       modifiers: {
         x: gsap.utils.unitize((x: number) => {
-          // Combine native time-based marquee position with scroll-driven offset
           const currentX = parseFloat(x as unknown as string);
-          return (currentX + scrollOffset) % totalWidth;
+          return gsap.utils.wrap(-totalWidth, 0, currentX + scrollOffset);
         }),
       },
     });
 
-    // ScrollTrigger: vertical scroll → horizontal movement
+    marqueeRef.current = marquee;
+
     const scrollDriven = ScrollTrigger.create({
       trigger: section,
       start: "top top",
-      end: "+=200%",
+      end: "+=140%",
       pin: true,
-      scrub: 1,
+      scrub: 0.7,
       onUpdate: (self) => {
-        // Just update the variable, the modifier loop picks it up seamlessly!
         scrollOffset = -(self.progress * totalWidth * 0.5);
       },
     });
@@ -134,67 +160,122 @@ export default function PortfolioSection() {
     return () => {
       marquee.kill();
       scrollDriven.kill();
+      marqueeRef.current = null;
     };
-  }, []);
+  }, [loopBase]);
 
-  // Hover speed control
+  // Hover & off-screen speed control
   useEffect(() => {
-    const inner = innerRef.current;
-    if (!inner) return;
+    const marquee = marqueeRef.current;
+    if (!marquee) return;
 
-    const currentTween = gsap.getTweensOf(inner)[0];
-    if (currentTween) {
-      gsap.to(currentTween, {
-        timeScale: isHovered ? 0.1 : 1,
-        duration: 0.5,
-        ease: "power2.out",
-      });
-    }
-  }, [isHovered]);
+    const targetScale =
+      !isInView || selectedId !== null ? 0 : isHovered ? 0.12 : 1;
+    gsap.to(marquee, {
+      timeScale: targetScale,
+      duration: 0.35,
+      ease: "power2.out",
+    });
+  }, [isHovered, isInView, selectedId]);
 
-  // Create doubled array for seamless loop
-  const doubledItems = [...PORTFOLIO_ITEMS, ...PORTFOLIO_ITEMS, ...PORTFOLIO_ITEMS];
+  const selectedIndex = filteredItems.findIndex((item) => item.id === selectedId);
+  const selectedItem = selectedIndex >= 0 ? filteredItems[selectedIndex] : null;
+
+  const handlePrev = () => {
+    if (selectedIndex < 0) return;
+    const prevIdx =
+      (selectedIndex - 1 + filteredItems.length) % filteredItems.length;
+    setSelectedId(filteredItems[prevIdx].id);
+  };
+
+  const handleNext = () => {
+    if (selectedIndex < 0) return;
+    const nextIdx = (selectedIndex + 1) % filteredItems.length;
+    setSelectedId(filteredItems[nextIdx].id);
+  };
 
   return (
     <section
       id="gallery"
       ref={sectionRef}
-      className="snap-section relative w-full min-h-screen bg-[#f4ebe1] overflow-hidden"
+      className="snap-section relative w-full min-h-screen bg-[#f4ebe1] overflow-hidden flex flex-col justify-center"
     >
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-16 w-full pt-16 md:pt-24">
-        {/* Top Pill */}
-        <div className="bg-[#333] text-white text-[10px] font-bold tracking-wider px-4 py-1.5 rounded-full mb-6 md:mb-8 uppercase inline-block">
-          Branding
-        </div>
+      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-16 w-full pt-12 md:pt-16">
+        {/* Title & Category Filter */}
+        <div className="w-full flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 md:mb-10">
+          <div className="text-left">
+            <p className="text-[#ff9900] text-sm sm:text-base md:text-lg font-bold mb-1">
+              All Designs
+            </p>
+            <h2 className="text-[42px] sm:text-[56px] md:text-[72px] font-black leading-[1] text-[#1a1a1a] tracking-tight">
+              Portfolio
+            </h2>
+          </div>
 
-        {/* Title */}
-        <div className="w-full text-left mb-10 md:mb-16">
-          <p className="text-[#ff9900] text-sm sm:text-lg md:text-xl font-bold mb-1">
-            All Designs
-          </p>
-          <h2 className="text-[45px] sm:text-[60px] md:text-[80px] font-black leading-[1] text-[#1a1a1a] tracking-tight">
-            Portfolio
-          </h2>
+          {/* Filter Pills */}
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Filter portfolio by category"
+          >
+            {PORTFOLIO_CATEGORIES.map((category) => {
+              const active = activeCategory === category;
+              const count =
+                category === "All"
+                  ? FEATURED_CARDS.length
+                  : FEATURED_CARDS.filter((c) => c.category === category).length;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => setActiveCategory(category)}
+                  aria-pressed={active}
+                  className={`px-4 py-2 rounded-full text-xs font-bold tracking-wide transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[#1a1a1a] text-white"
+                      : "bg-white/75 text-[#1a1a1a] hover:bg-white"
+                  }`}
+                >
+                  {category}{" "}
+                  <span className={active ? "text-[#F8A519]" : "text-gray-500"}>
+                    ({count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Infinite Carousel Track */}
       <div
         ref={trackRef}
-        className="w-full overflow-hidden pb-16 md:pb-24"
+        className="w-full overflow-hidden pb-12 md:pb-16"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
         <div
           ref={innerRef}
-          className="flex gap-6 md:gap-8 will-change-transform"
+          className="flex gap-8 md:gap-10 will-change-transform px-6"
           style={{ width: "max-content" }}
         >
           {doubledItems.map((item, i) => (
-            <PortfolioCard key={`${item.id}-${i}`} item={item} />
+            <PortfolioCard
+              key={`${item.id}-${i}`}
+              item={item}
+              onSelect={(id) => setSelectedId(id)}
+            />
           ))}
         </div>
       </div>
+
+      {/* Case Study Modal */}
+      <ProjectDialog
+        project={selectedItem}
+        onClose={() => setSelectedId(null)}
+        onPrev={handlePrev}
+        onNext={handleNext}
+      />
     </section>
   );
 }

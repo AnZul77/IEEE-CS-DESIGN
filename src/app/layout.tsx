@@ -5,8 +5,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "700", "900"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Designathon /26 | IEEE CS",
-  description: "IEEE CS Design on Domain Portfolio",
+  title: "IEEE-CS Design Portfolio",
+  description: "IEEE Computer Society VIT Design Portfolio",
 };
 
 export default function RootLayout({
