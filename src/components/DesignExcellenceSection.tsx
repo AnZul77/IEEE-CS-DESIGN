@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import HarpLine from "./HarpLine";
@@ -77,11 +77,11 @@ export default function DesignExcellenceSection() {
 
     let textAnimated = false;
 
-    // Layered Pinning & Fade Exit (also controls Harp visibility)
-    ScrollTrigger.create({
+    // Layered Pinning & Balanced Exit (also controls Harp visibility)
+    const trigger = ScrollTrigger.create({
       trigger: section,
       start: "top top",
-      end: "+=600%",
+      end: "+=480%",
       pin: true,
       pinSpacing: false,
       scrub: true,
@@ -90,38 +90,41 @@ export default function DesignExcellenceSection() {
       onEnterBack: () => setIsVisible(true),
       onLeaveBack: () => setIsVisible(false),
       onUpdate: (self) => {
-        // Trigger text entrance animation exactly when this section is revealed 
-        // 250vh / 600vh = 0.416
-        if (self.progress > 0.416 && !textAnimated && contentRef.current) {
+        // Trigger text entrance right as Hero rip clears (~240vh / 480vh = 0.50)
+        if (self.progress > 0.5 && !textAnimated && contentRef.current) {
           textAnimated = true;
           gsap.fromTo(
             contentRef.current.children,
-            { opacity: 0, y: 40 },
-            { opacity: 1, y: 0, duration: 1.0, stagger: 0.15, ease: "power3.out" }
+            { opacity: 0, y: 32 },
+            { opacity: 1, y: 0, duration: 0.65, stagger: 0.12, ease: "power3.out" }
           );
-        } else if (self.progress <= 0.41 && textAnimated && contentRef.current) {
+        } else if (self.progress <= 0.48 && textAnimated && contentRef.current) {
           textAnimated = false;
           gsap.killTweensOf(contentRef.current.children);
-          gsap.set(contentRef.current.children, { opacity: 0, y: 40 });
+          gsap.set(contentRef.current.children, { opacity: 0, y: 32 });
         }
 
-        // Exit animation during the last 50vh of the 600vh pin
-        if (self.progress > 0.916) {
-          const exitProg = (self.progress - 0.916) / 0.084;
-          gsap.set(section, { autoAlpha: 1 - exitProg });
+        // Clean dwell from 350vh -> 480vh, then gently dim as Portfolio slides over (480vh -> 580vh)
+        if (self.progress > 0.79) {
+          const exitProg = (self.progress - 0.79) / 0.21;
+          gsap.set(section, { autoAlpha: exitProg > 0.96 ? 0 : 1 - exitProg * 0.55 });
         } else {
           gsap.set(section, { autoAlpha: 1 });
         }
-      }
+      },
     });
 
     return () => {
       window.removeEventListener("resize", updateDimensions);
+      trigger.kill();
     };
   }, []);
 
   // Generate enough lines to stretch completely across the middle of the page
-  const harpLines = generateHarpLines(dimensions.width, dimensions.height, 40);
+  const harpLines = useMemo(
+    () => generateHarpLines(dimensions.width, dimensions.height, 32),
+    [dimensions.width, dimensions.height]
+  );
 
   return (
     <section
@@ -173,7 +176,7 @@ export default function DesignExcellenceSection() {
         <div className="flex-1 w-full flex justify-start md:justify-end">
           <p className="text-gray-300 text-base sm:text-lg md:text-xl lg:text-[22px] leading-[1.6] max-w-lg font-normal text-left md:text-left">
             Every design featured in our<br className="hidden md:block" />
-            gallery is crafted by Junior Core<br className="hidden md:block" />
+            gallery is crafted by Core Committee<br className="hidden md:block" />
             members of IEEE Computer<br className="hidden md:block" />
             Society . These works reflect<br className="hidden md:block" />
             creativity, innovation, and<br className="hidden md:block" />

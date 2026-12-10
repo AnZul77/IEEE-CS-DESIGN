@@ -4,8 +4,6 @@ import dynamic from "next/dynamic";
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import DesignExcellenceSection from "@/components/DesignExcellenceSection";
-import DesignHeadSection from "@/components/DesignHeadSection";
-import DesigningTomorrowSection from "@/components/DesigningTomorrowSection";
 import PortfolioSection from "@/components/PortfolioSection";
 import Footer from "@/components/Footer";
 import StickFigure from "@/components/StickFigure";
@@ -25,9 +23,7 @@ export default function Home() {
         <div className="relative z-[60]"><Navbar /></div>
         <div className="relative z-[50]"><HeroSection /></div>
         <div className="relative z-[40]"><DesignExcellenceSection /></div>
-        <div className="relative z-[30]"><DesignHeadSection /></div>
-        <div className="relative z-[20]"><DesigningTomorrowSection /></div>
-        <div className="relative z-[10]" style={{ marginTop: '1000vh' }}>
+        <div className="relative z-[45]" style={{ marginTop: "380vh" }}>
           <PortfolioSection />
         </div>
         <div className="relative z-[0]"><Footer /></div>

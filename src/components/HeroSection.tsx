@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Carousel3D from "./Carousel3D";
@@ -10,6 +10,9 @@ gsap.registerPlugin(ScrollTrigger);
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const ripCanvasRef = useRef<HTMLCanvasElement>(null);
+  const [isActive, setIsActive] = useState(true);
+  const isActiveRef = useRef(true);
+  const ripClearedRef = useRef(true);
 
   useEffect(() => {
     const canvas = ripCanvasRef.current;
@@ -36,15 +39,22 @@ export default function HeroSection() {
       scrub: true,
       onUpdate: (self) => {
         const progress = self.progress;
-        
-        // Draw the rip based on progress (rip goes from 0 to 1 over the full 350vh of scroll)
-        drawRip(ctx, canvas.width, canvas.height, progress);
 
-        // Fade out entirely at the very end so the next section takes focus completely
-        if (progress > 0.99) {
-          gsap.set(section, { autoAlpha: 0 });
+        if (progress < 0.1) {
+          if (!ripClearedRef.current) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ripClearedRef.current = true;
+          }
         } else {
-          gsap.set(section, { autoAlpha: 1 });
+          ripClearedRef.current = false;
+          drawRip(ctx, canvas.width, canvas.height, progress);
+        }
+
+        const shouldBeActive = progress <= 0.99;
+        if (shouldBeActive !== isActiveRef.current) {
+          isActiveRef.current = shouldBeActive;
+          setIsActive(shouldBeActive);
+          gsap.set(section, { autoAlpha: shouldBeActive ? 1 : 0 });
         }
       },
     });
@@ -75,7 +85,7 @@ export default function HeroSection() {
               DESIGN
             </h1>
             <h1 className="text-[18vw] lg:text-[190px] font-black leading-[0.8] tracking-[-0.01em] text-ieee-dark mt-[-2vw] lg:mt-[150px] ml-0 lg:ml-[-120px] whitespace-nowrap">
-              DOMAIN
+              PORTFOLIO
             </h1>
           </div>
         </div>
@@ -83,7 +93,7 @@ export default function HeroSection() {
 
       {/* 3D Carousel Layer */}
       <div className="absolute inset-0 w-full h-full z-20 pointer-events-auto">
-        <Carousel3D className="w-full h-full" />
+        <Carousel3D className="w-full h-full" active={isActive} />
       </div>
 
       {/* Rip Effect Canvas */}
@@ -144,48 +154,40 @@ function drawRip(
 
   ctx.closePath();
 
-  // Draw torn paper edge shadow/glow to separate layers
-  ctx.shadowColor = "rgba(0,0,0,0.5)";
-  ctx.shadowBlur = 20;
-  ctx.shadowOffsetY = 10;
-
-  // Fill with a dark color representing the next section or a void
-  ctx.fillStyle = "#222222"; 
+  // Fill with a dark color representing the next section
+  ctx.fillStyle = "#222222";
   ctx.fill();
-  
-  // Clear the shadow for subsequent drawing
-  ctx.shadowColor = "transparent";
 
-  // Draw torn paper edge explicitly
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.8)";
+  // Draw torn paper edge explicitly (no expensive full-screen shadowBlur)
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
   ctx.lineWidth = 3;
   ctx.stroke();
 
   // Add paper fiber texture at the rip edge
   if (adjustedProgress > 0) {
-    ctx.globalAlpha = 0.6;
-    for (let i = 0; i < segments; i++) {
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 0; i < segments; i += 2) {
       const x = i * segWidth + segWidth / 2;
       const distFromCenter = Math.abs(x - centerX);
       const pullAmount = Math.max(0, 1 - distFromCenter / (width * 0.4));
-      
+
       const baseY =
-        ripHeight + (pullAmount * ripHeight * 0.3) +
+        ripHeight +
+        pullAmount * ripHeight * 0.3 +
         Math.sin(i * 1.5 + progress * 10) * 15 +
         Math.sin(i * 3.7) * 8;
 
-      // Draw small fiber lines
-      for (let j = 0; j < 4; j++) {
-        const fiberX = x + (Math.random() - 0.5) * 12;
-        const fiberLen = 4 + Math.random() * 12;
-        ctx.beginPath();
-        ctx.moveTo(fiberX, baseY);
-        ctx.lineTo(fiberX + (Math.random() - 0.5) * 5, baseY - fiberLen);
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      for (let j = 0; j < 2; j++) {
+        const offset = ((i * 7 + j * 13) % 11) - 5;
+        const fiberLen = 5 + ((i * 3 + j * 5) % 10);
+        ctx.moveTo(x + offset, baseY);
+        ctx.lineTo(x + offset * 0.6, baseY - fiberLen);
       }
     }
+    ctx.stroke();
   }
 
   ctx.restore();
