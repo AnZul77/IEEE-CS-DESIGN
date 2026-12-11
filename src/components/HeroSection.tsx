@@ -7,12 +7,21 @@ import Carousel3D from "./Carousel3D";
 
 gsap.registerPlugin(ScrollTrigger);
 
+// Hero pin progress at which the page cross-fades into Design Excellence
+const FADE_START = 0.8;
+const FADE_END = 0.9;
+
+// Fixed tear shape (does not change with scroll, so the edge glides instead of wobbling)
+const ripJag = (i: number) =>
+  Math.sin(i * 1.5) * 15 + Math.sin(i * 3.7) * 8 + Math.cos(i * 2.1) * 10;
+
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const ripCanvasRef = useRef<HTMLCanvasElement>(null);
   const [isActive, setIsActive] = useState(true);
   const isActiveRef = useRef(true);
   const ripClearedRef = useRef(true);
+  const lastFadeRef = useRef(1);
 
   useEffect(() => {
     const canvas = ripCanvasRef.current;
@@ -22,9 +31,17 @@ export default function HeroSection() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    // Size canvas for device pixel ratio so the torn edge stays crisp
+    let cssW = window.innerWidth;
+    let cssH = window.innerHeight;
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssW = window.innerWidth;
+      cssH = window.innerHeight;
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ripClearedRef.current = false;
     };
     resize();
     window.addEventListener("resize", resize);
@@ -42,19 +59,31 @@ export default function HeroSection() {
 
         if (progress < 0.1) {
           if (!ripClearedRef.current) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.clearRect(0, 0, cssW, cssH);
             ripClearedRef.current = true;
           }
         } else {
           ripClearedRef.current = false;
-          drawRip(ctx, canvas.width, canvas.height, progress);
+          drawRip(ctx, cssW, cssH, progress);
         }
 
-        const shouldBeActive = progress <= 0.99;
+        // Once the rip has covered the screen (0.8), cross-fade the whole hero
+        // out so the real Design Excellence section shows through underneath,
+        // instead of a hard cut at the very end of the pin.
+        const fade =
+          progress <= FADE_START
+            ? 1
+            : Math.max(0, 1 - (progress - FADE_START) / (FADE_END - FADE_START));
+        if (fade !== lastFadeRef.current) {
+          lastFadeRef.current = fade;
+          gsap.set(section, { autoAlpha: fade });
+        }
+
+        // Pause the 3D carousel as soon as it is fully covered
+        const shouldBeActive = progress < FADE_START;
         if (shouldBeActive !== isActiveRef.current) {
           isActiveRef.current = shouldBeActive;
           setIsActive(shouldBeActive);
-          gsap.set(section, { autoAlpha: shouldBeActive ? 1 : 0 });
         }
       },
     });
@@ -116,7 +145,10 @@ function drawRip(
   if (progress < 0.1) return;
 
   const adjustedProgress = Math.min((progress - 0.1) / 0.7, 1);
-  const ripHeight = adjustedProgress * height;
+  // Extra push near the end so the tear's lowest teeth fully clear the bottom
+  // edge before the cross-fade (barely affects the centre the figure rides)
+  const ripHeight =
+    adjustedProgress * height + Math.pow(adjustedProgress, 4) * 48;
 
   if (ripHeight <= 0) return;
 
@@ -140,12 +172,9 @@ function drawRip(
     const distFromCenter = Math.abs(x - centerX);
     const pullAmount = Math.max(0, 1 - distFromCenter / (width * 0.4));
     
-    // Add jaggedness
-    const jaggedOffset =
-      Math.sin(i * 1.5 + progress * 10) * 15 +
-      Math.sin(i * 3.7) * 8 +
-      Math.cos(i * 2.1 + progress * 5) * 10;
-      
+    // Add jaggedness (stable shape)
+    const jaggedOffset = ripJag(i);
+
     // The actual Y incorporates the overall rip height, the V-shape pull, and the jagged edge
     const y = ripHeight + (pullAmount * ripHeight * 0.3) + jaggedOffset;
     
@@ -174,11 +203,11 @@ function drawRip(
       const distFromCenter = Math.abs(x - centerX);
       const pullAmount = Math.max(0, 1 - distFromCenter / (width * 0.4));
 
+      // Fibers sit on the same edge as the tear (interpolated between its points)
       const baseY =
         ripHeight +
         pullAmount * ripHeight * 0.3 +
-        Math.sin(i * 1.5 + progress * 10) * 15 +
-        Math.sin(i * 3.7) * 8;
+        (ripJag(i) + ripJag(i + 1)) / 2;
 
       for (let j = 0; j < 2; j++) {
         const offset = ((i * 7 + j * 13) % 11) - 5;

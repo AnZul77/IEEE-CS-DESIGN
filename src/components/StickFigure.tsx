@@ -18,6 +18,9 @@ export default function StickFigure() {
   const armRef = useRef<SVGGElement>(null);
   const leftLegRef = useRef<SVGGElement>(null);
   const rightLegRef = useRef<SVGGElement>(null);
+  // Wrapper that rotates for cartwheels (kept separate from the SVG, whose
+  // CSS idle animations own its transform)
+  const spinRef = useRef<HTMLDivElement>(null);
 
   const startIdleAnimations = useCallback(() => {
     if (idleTimerRef.current) clearInterval(idleTimerRef.current);
@@ -100,28 +103,30 @@ export default function StickFigure() {
               ease: "elastic.out(1, 0.3)",
             });
 
-            // The Scurry! Run to the right side (Slower & Leg Animated)
-            tl.to(figure, { rotation: 12, transformOrigin: "bottom center", duration: 0.1 }, "+=0.05")
-              .to(container, {
-                x: window.innerWidth / 2 - 100, // Move to right side
-                duration: 1.2,
-                ease: "power1.inOut"
-              }, "<")
-              .to(figure, { 
-                y: -10, 
-                duration: 0.15, 
-                yoyo: true, 
-                repeat: 7,
-                ease: "sine.inOut"
-              }, "<")
-              .to(leftLegRef.current, { rotation: 15, transformOrigin: "25px 48px", duration: 0.15, yoyo: true, repeat: 7, ease: "sine.inOut" }, "<")
-              .to(rightLegRef.current, { rotation: -15, transformOrigin: "25px 48px", duration: 0.15, yoyo: true, repeat: 7, ease: "sine.inOut" }, "<")
-              .to([figure, leftLegRef.current, rightLegRef.current], {
-                rotation: 0,
-                y: 0,
-                duration: 0.15,
-                onComplete: startIdleAnimations
-              });
+            // Cartwheel across to the right side
+            const spin = spinRef.current;
+            const arms = armRef.current;
+            const distance = window.innerWidth / 2 - 100;
+            const turns = Math.max(1, Math.round(Math.abs(distance) / 260));
+            const turnDur = 0.6;
+            const wheelDur = turns * turnDur;
+
+            // Wind-up: arms up, legs spread into a star shape.
+            // svgOrigin pivots in the figure's own viewBox coordinates (shoulders 25,28;
+            // hip 25,48) so limbs stay attached; transformOrigin would be bbox-relative.
+            tl.to(arms, { scaleY: -1, svgOrigin: "25 28", duration: 0.14, ease: "power2.out" }, "+=0.05")
+              .to(leftLegRef.current, { rotation: 28, svgOrigin: "25 48", duration: 0.14, ease: "power2.out" }, "<")
+              .to(rightLegRef.current, { rotation: -28, svgOrigin: "25 48", duration: 0.14, ease: "power2.out" }, "<")
+              .addLabel("wheel")
+              // Spin and travel together so the hands/feet "plant" as he rolls
+              .to(spin, { rotation: 360 * turns, transformOrigin: "50% 50%", duration: wheelDur, ease: "none" }, "wheel")
+              .to(container, { x: distance, duration: wheelDur, ease: "none" }, "wheel")
+              // Dip at each sideways (hands-down) point so he stays on the floor
+              .to(spin, { y: 26, duration: turnDur / 4, ease: "sine.inOut", yoyo: true, repeat: turns * 4 - 1 }, "wheel")
+              .set(spin, { rotation: 0, y: 0 })
+              // Land upright and settle
+              .to([leftLegRef.current, rightLegRef.current], { rotation: 0, duration: 0.18, ease: "power2.out" })
+              .to(arms, { scaleY: 1, duration: 0.18, ease: "power2.out", onComplete: startIdleAnimations }, "<");
           }
         } else {
           // He is actively holding/scrubbing the rip down
@@ -137,6 +142,9 @@ export default function StickFigure() {
             gsap.killTweensOf([leftLegRef.current, rightLegRef.current]);
             gsap.set(figure, { scaleY: 1, scaleX: 1, rotation: 0, y: 0 });
             gsap.set([leftLegRef.current, rightLegRef.current], { rotation: 0 });
+            gsap.killTweensOf([spinRef.current, armRef.current]);
+            gsap.set(spinRef.current, { rotation: 0, y: 0 });
+            gsap.set(armRef.current, { scaleY: 1 });
             gsap.to(container, { x: 0, scale: 1, duration: 0.2 }); // Reset x to center so he rides the rip up again!
             if (idleTimerRef.current) clearInterval(idleTimerRef.current);
           }
@@ -180,6 +188,9 @@ export default function StickFigure() {
     gsap.killTweensOf([leftLegRef.current, rightLegRef.current]);
     gsap.set(figureRef.current, { rotation: 0, y: 0 }); // reset scurry states
     gsap.set([leftLegRef.current, rightLegRef.current], { rotation: 0 });
+    gsap.killTweensOf([spinRef.current, armRef.current]);
+    gsap.set(spinRef.current, { rotation: 0, y: 0 }); // stop any cartwheel mid-roll
+    gsap.set(armRef.current, { scaleY: 1 });
     
     if (idleTimerRef.current) clearInterval(idleTimerRef.current);
     setCurrentIdle("wave"); 
@@ -223,6 +234,7 @@ export default function StickFigure() {
 
   return (
     <div ref={containerRef} className="pointer-events-none select-none" style={{ width: "90px", height: "144px" }}>
+      <div ref={spinRef} style={{ width: "90px", height: "144px" }}>
       <svg
         ref={figureRef}
         viewBox="0 0 50 80"
@@ -285,6 +297,7 @@ export default function StickFigure() {
           <line x1="25" y1="-20" x2="25" y2="5" stroke="#666" strokeWidth="1.5" strokeDasharray="3 2" />
         )}
       </svg>
+      </div>
     </div>
   );
 }

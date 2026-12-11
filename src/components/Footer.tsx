@@ -1,6 +1,7 @@
 "use client";
 
 import { Instagram, Twitter, Linkedin, ArrowUpRight } from "lucide-react";
+import { useScrollContext } from "./ScrollContext";
 
 const SOCIAL_LINKS = [
   {
@@ -24,23 +25,24 @@ const SOCIAL_LINKS = [
 ] as const;
 
 export default function Footer() {
+  const { scrollTo } = useScrollContext();
   const scrollToSection = (target: "home" | "excellence" | "gallery") => {
     const vh = window.innerHeight;
     if (target === "home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollTo(0);
       return;
     }
     if (target === "excellence") {
-      window.scrollTo({ top: vh * 3.8, behavior: "smooth" });
+      scrollTo(vh * 3.5);
       return;
     }
     if (target === "gallery") {
-      window.scrollTo({ top: vh * 5.8, behavior: "smooth" });
+      scrollTo(vh * 4.6);
       return;
     }
     const el = document.getElementById(target);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
+      scrollTo(el.getBoundingClientRect().top + window.scrollY);
     }
   };
 

@@ -23,7 +23,7 @@ export default function Home() {
         <div className="relative z-[60]"><Navbar /></div>
         <div className="relative z-[50]"><HeroSection /></div>
         <div className="relative z-[40]"><DesignExcellenceSection /></div>
-        <div className="relative z-[45]" style={{ marginTop: "380vh" }}>
+        <div className="relative z-[45]" style={{ marginTop: "260vh" }}>
           <PortfolioSection />
         </div>
         <div className="relative z-[0]"><Footer /></div>
