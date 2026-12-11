@@ -70,18 +70,26 @@ export default function DesignExcellenceSection() {
     updateDimensions();
     window.addEventListener("resize", updateDimensions);
 
-    // Initial state for text
+    // Text entrance is scrubbed with scroll, so it rises in as the hero fades
+    // away (and reverses smoothly when scrolling back) rather than popping in.
+    const textTl = gsap.timeline({ paused: true });
     if (contentRef.current) {
-      gsap.set(contentRef.current.children, { opacity: 0, y: 40 });
+      textTl.fromTo(
+        contentRef.current.children,
+        { opacity: 0, y: 40 },
+        { opacity: 1, y: 0, duration: 1, stagger: 0.3, ease: "power2.out" }
+      );
     }
-
-    let textAnimated = false;
+    // Section progress window for the text: ~290vh -> ~340vh of total scroll,
+    // overlapping the hero cross-fade (280vh -> 315vh). Pin spans 100vh -> 460vh.
+    const TEXT_START = 0.528;
+    const TEXT_END = 0.667;
 
     // Layered Pinning & Balanced Exit (also controls Harp visibility)
     const trigger = ScrollTrigger.create({
       trigger: section,
       start: "top top",
-      end: "+=480%",
+      end: "+=360%", // pin until Portfolio has fully slid over (no idle dwell)
       pin: true,
       pinSpacing: false,
       scrub: true,
@@ -90,23 +98,16 @@ export default function DesignExcellenceSection() {
       onEnterBack: () => setIsVisible(true),
       onLeaveBack: () => setIsVisible(false),
       onUpdate: (self) => {
-        // Trigger text entrance right as Hero rip clears (~240vh / 480vh = 0.50)
-        if (self.progress > 0.5 && !textAnimated && contentRef.current) {
-          textAnimated = true;
-          gsap.fromTo(
-            contentRef.current.children,
-            { opacity: 0, y: 32 },
-            { opacity: 1, y: 0, duration: 0.65, stagger: 0.12, ease: "power3.out" }
-          );
-        } else if (self.progress <= 0.48 && textAnimated && contentRef.current) {
-          textAnimated = false;
-          gsap.killTweensOf(contentRef.current.children);
-          gsap.set(contentRef.current.children, { opacity: 0, y: 32 });
-        }
+        const textProg = gsap.utils.clamp(
+          0,
+          1,
+          (self.progress - TEXT_START) / (TEXT_END - TEXT_START)
+        );
+        textTl.progress(textProg);
 
-        // Clean dwell from 350vh -> 480vh, then gently dim as Portfolio slides over (480vh -> 580vh)
-        if (self.progress > 0.79) {
-          const exitProg = (self.progress - 0.79) / 0.21;
+        // Brief settle after the text lands, then gently dim as Portfolio slides over (360vh -> 460vh)
+        if (self.progress > 0.722) {
+          const exitProg = (self.progress - 0.722) / 0.278;
           gsap.set(section, { autoAlpha: exitProg > 0.96 ? 0 : 1 - exitProg * 0.55 });
         } else {
           gsap.set(section, { autoAlpha: 1 });
@@ -117,6 +118,7 @@ export default function DesignExcellenceSection() {
     return () => {
       window.removeEventListener("resize", updateDimensions);
       trigger.kill();
+      textTl.kill();
     };
   }, []);
 

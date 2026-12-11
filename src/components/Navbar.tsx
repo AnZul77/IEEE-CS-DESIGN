@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Layers, Menu, X } from "lucide-react";
+import { useScrollContext } from "./ScrollContext";
 
 const NAV_ITEMS = [
   { label: "Home", target: "home" },
@@ -13,6 +14,7 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
+  const { scrollTo } = useScrollContext();
 
   const handleNavClick = (target: (typeof NAV_ITEMS)[number]["target"]) => {
     setIsOpen(false);
@@ -20,21 +22,21 @@ export default function Navbar() {
 
     // Pinned sections are stacked with pinSpacing: false; scroll to their reveal offset
     if (target === "home") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      scrollTo(0);
       return;
     }
     if (target === "excellence") {
-      window.scrollTo({ top: vh * 3.8, behavior: "smooth" });
+      scrollTo(vh * 3.5);
       return;
     }
     if (target === "gallery") {
-      window.scrollTo({ top: vh * 5.8, behavior: "smooth" });
+      scrollTo(vh * 4.6);
       return;
     }
 
     const el = document.getElementById(target);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth" });
+      scrollTo(el.getBoundingClientRect().top + window.scrollY);
     }
   };
 

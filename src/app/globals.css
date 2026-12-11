@@ -35,6 +35,23 @@
   --ease-premium: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
+/* Lenis smooth scrolling (see ScrollContext) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 /* Hide scrollbar for clean UI */
 ::-webkit-scrollbar {
   width: 0px;
